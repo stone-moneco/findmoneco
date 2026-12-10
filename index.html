@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>もねこをさがして</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #F39800;
+      --accent-dark: #D98200;
+      --accent-light: #FFF7EB;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      touch-action: manipulation;
+      background: linear-gradient(240deg, #10072b 5%, #18225c 40%, #253fc1 80%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .main-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid rgba(16, 185, 129, 0.45);
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    /* 盤面レイアウト */
+    .board-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px;
+    }
+    .board-stage {
+      position: relative;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .cell-grid {
+      display: grid;
+      position: relative;
+      z-index: 1;
+    }
+    .puzzle-cell:hover {
+      filter: brightness(0.97);
+    }
+    .marker-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+    }
+
+    /* 操作ボタン */
+    .btn-primary {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      color: #020617;
+      border: none;
+      border-bottom: 4px solid #b45309;
+      transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active {
+      transform: scale(0.95) translateY(2px);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.9);
+      color: #e2e8f0;
+      border: 2px solid rgba(71, 85, 105, 0.85);
+      transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.95);
+      border-color: #F39800;
+      color: #fde68a;
+    }
+    .btn-secondary:active {
+      transform: scale(0.95) translateY(2px);
+    }
+
+    .btn-bounce {
+      transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .btn-bounce:active {
+      transform: scale(0.95) translateY(2px);
+    }
+
+    @keyframes message-pop {
+      0% { transform: scale(0.94); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: message-pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center justify-center min-h-screen text-slate-100 select-none overflow-x-hidden">
+  <!-- ==========================================
+       0. タイトル画面モーダル
+       ========================================== -->
+  <div id="titleScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#090518]/75 backdrop-blur-md p-3 sm:p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="titleModalHeading">
+    <div class="bg-slate-900/95 border-2 border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.18)] rounded-3xl p-5 sm:p-8 max-w-lg w-full flex flex-col items-center gap-4 sm:gap-5 animate-pop max-h-[92vh] overflow-y-auto">
+
+      <!-- ① タイトル -->
+      <h1 id="titleModalHeading" class="text-3xl sm:text-4xl font-black text-amber-100 tracking-wide border-b-2 border-amber-200/20 pb-2 sm:pb-3 w-full">
+        <span>もねこを</span><span id="titleActionWord" class="text-sky-400 transition-colors duration-200">さがして</span>
+      </h1>
+
+      <!-- ② クリア条件 -->
+      <div class="space-y-1 bg-slate-950/80 p-3 sm:p-4 rounded-2xl border border-slate-800 w-full">
+        <div class="text-[#F39800] font-extrabold text-xs tracking-widest uppercase">クリア条件</div>
+        <div class="text-lg sm:text-2xl font-black text-slate-100">
+          全てのステージをクリアする
+        </div>
+      </div>
+
+      <!-- ③ 注意事項セクション -->
+      <div class="space-y-1.5 bg-slate-950/50 p-3.5 sm:p-4 rounded-2xl border border-slate-800/80 w-full text-left">
+        <ul class="text-slate-300 text-xs sm:text-sm space-y-1 font-bold list-disc list-inside">
+          <li>音が出ます</li>
+          <li>SNSなど未プレイの方が不意に見てしまう場所にヒントや答えを書くネタバレ行為は禁止です。</li>
+          <li>ソースコードを見る必要はありません。</li>
+          <li>実況・配信等可能です。</li>
+          <li>特定の知識は<span id="knowledgeReqWord" class="text-sky-400 transition-colors duration-200">不要</span>です。</li>
+          <li>パズルの答えは一意に定まります。</li>
+          <li>パロディ要素を含みます。</li>
+          <li>何が来ても文句は言わないでください。</li>
+        </ul>
+      </div>
+
+      <!-- ④ スタートボタン -->
+      <button type="button" id="startGameBtn" class="btn-bounce bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-lg sm:text-2xl px-8 sm:px-10 py-3 rounded-2xl shadow-xl border-b-4 border-amber-700 flex items-center gap-3 cursor-pointer mt-1 w-full sm:w-auto justify-center">
+        <i class="fa-solid fa-play text-lg sm:text-xl"></i>
+        <span>スタート</span>
+      </button>
+
+      <!-- ⑤ 作者情報（枠線なしアイコン＆@stone_monecoホバー強調） -->
+      <a href="https://x.com/stone_moneco" target="_blank" rel="noopener noreferrer"
+         class="btn-bounce bg-slate-950/80 p-3 rounded-2xl w-full flex items-center justify-between transition-all group shadow-md border border-slate-800/80 mt-1">
+        <div class="flex items-center gap-3">
+          <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 shadow">
+            <img src="./image/icon.png" alt="石神もねこ"
+                 onerror="this.onerror=null; this.src='https://placehold.co/100x100/F39800/ffffff?text=M';"
+                 class="w-full h-full object-cover">
+          </div>
+          <div class="text-left">
+            <div class="text-[10px] text-[#F39800] font-extrabold uppercase tracking-wider">作者</div>
+            <div class="text-sm sm:text-base font-black text-slate-100">石神もねこ</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800 text-xs sm:text-sm font-extrabold shadow-inner">
+          <i class="fa-brands fa-x-twitter text-sm text-slate-300"></i>
+          <span class="hidden sm:inline text-slate-400 group-hover:text-slate-100 transition-colors">@stone_moneco</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-500"></i>
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ==========================================
+       1. ゲーム画面（スタート後に表示）
+       ========================================== -->
+  <div id="gameScreen" class="hidden main-card w-full max-w-2xl rounded-3xl overflow-hidden">
+    <!-- 上部ステータスバー（STAGE数 + BGM/RULE/TITLEを横並び） -->
+    <header class="bg-slate-950/85 border-b-2 border-slate-800 px-3 py-2.5 sm:px-6 sm:py-3 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto">
+      <!-- 左側：現在のSTAGE数表示 -->
+      <div class="flex items-center shrink-0" id="stageHeaderDisplay" aria-label="現在のステージ">
+        <span class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs sm:text-sm tracking-wider shadow-sm border-b-2 border-amber-700 whitespace-nowrap">
+          STAGE <span id="currentStageNumText">1</span> / 4
+        </span>
+      </div>
+
+      <!-- 右側：BGMステータス表示 ＆ RULE・TITLE -->
+      <div class="flex flex-nowrap items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="bgmStatusBadge" class="px-2.5 py-1.5 sm:px-3.5 rounded-lg font-extrabold text-xs sm:text-sm tracking-wide bg-slate-900 text-slate-100 border border-slate-700 transition-all whitespace-nowrap">
+          <span>BGM </span><span id="bgmStateWord" class="text-sky-400">OFF</span>
+        </div>
+        <button type="button" id="openRuleModalBtn" class="btn-bounce px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-200 hover:text-amber-300 bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer whitespace-nowrap" title="解放済みのルール・機能説明を見る">
+          RULE
+        </button>
+        <button type="button" id="backToTitleBtn" class="btn-bounce px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-amber-300 bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer whitespace-nowrap" title="タイトル画面へ戻る">
+          TITLE
+        </button>
+      </div>
+    </header>
+
+    <!-- 解放機能アイコン一覧（正方形画像アイコン、未解放は南京錠） -->
+    <section class="px-4 py-3 sm:px-6 bg-slate-900/75 border-b border-slate-800 flex justify-center">
+      <div id="unlockBar" class="flex items-center justify-center gap-3 sm:gap-4" aria-label="解放済み機能一覧">
+        <!-- JSで動的に描画 -->
+      </div>
+    </section>
+
+    <!-- メインゲーム盤面エリア -->
+    <main class="p-4 sm:p-6 flex flex-col items-center justify-center bg-slate-900/60">
+
+      <!-- 盤面コンテナ（盤面の左上・1マス上に星アイコンと数字を表示） -->
+      <div class="board-wrapper mb-4 flex flex-col items-center">
+        <div id="boardHeaderBar" class="flex items-center justify-start mb-1.5">
+          <div id="starCountBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border-2 border-[#F39800]/80 text-amber-300 font-black text-sm sm:text-base shadow-sm">
+            <img src="./image/star.png" alt="もねこ" onerror="this.onerror=null; this.outerHTML='<span class=\'text-base leading-none\'>★</span>';" class="w-5 h-5 object-contain">
+            <span id="starCountNumText">1</span>
+          </div>
+        </div>
+        <div id="boardStage" class="board-stage">
+          <div id="cellGrid" class="cell-grid"></div>
+          <div id="markerOverlay" class="marker-overlay pointer-events-none"></div>
+        </div>
+      </div>
+
+      <!-- 盤面下の問題文・判定メッセージ表示欄 -->
+      <div id="feedbackBox" class="w-full max-w-md mb-4 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black text-center bg-slate-950/85 text-slate-100 border border-slate-700/80 shadow-inner">もねこのいるマスを解答してください</div>
+
+      <!-- アクションボタン -->
+      <div class="flex flex-wrap items-center justify-center gap-3 w-full max-w-md">
+        <button type="button" id="resetBoardBtn" class="btn-secondary px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black cursor-pointer">
+          盤面リセット
+        </button>
+        <button type="button" id="checkBtn" class="btn-primary px-6 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-lg cursor-pointer">
+          判定
+        </button>
+        <button type="button" id="debugClearBtn" class="btn-bounce bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-sm cursor-pointer transition-colors" title="デバッグ用：現在のステージを即座にクリア判定にします">
+          DEBUG: クリア
+        </button>
+        <button type="button" id="nextStageBtn" class="btn-bounce hidden bg-emerald-500 hover:bg-emerald-400 text-slate-950 border-b-4 border-emerald-700 px-6 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-lg cursor-pointer transition-all">
+          次へ進む →
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==========================================
+       3. ゲームクリアモーダル
+       ========================================== -->
+  <div id="clearModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#090518]/75 backdrop-blur-md p-4 sm:p-6 text-center">
+    <div class="bg-slate-900/95 border-2 border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.18)] rounded-3xl p-5 sm:p-8 max-w-md w-full text-slate-100 animate-pop flex flex-col items-center gap-4 relative overflow-hidden">
+      <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- 上部：ゲームクリア -->
+      <h2 id="clearModalTitle" class="text-3xl sm:text-4xl font-black text-amber-300 tracking-wider z-10">
+        ゲームクリア
+      </h2>
+
+      <!-- 中部：画像（STAGE4のクリア画像と同じ正方形枠） -->
+      <div class="relative w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden bg-slate-950 border-2 border-[#F39800] shadow-xl z-10 shrink-0">
+        <img id="clearModalImage"
+             src="./image/stage4_clear_square.png"
+             alt="クリア画像"
+             onerror="this.onerror=null; this.src='https://placehold.co/400x400/0f172a/fbbf24?text=CLEAR';"
+             class="w-full h-full object-cover">
+      </div>
+
+      <!-- 下部コメント：びっくりフラッシュだった -->
+      <p id="clearModalMessage" class="text-base sm:text-xl font-black text-slate-100 leading-snug z-10 bg-slate-950/85 px-4 py-2.5 rounded-2xl border border-slate-800 w-full">
+        びっくりフラッシュだった
+      </p>
+
+      <!-- さらに下に2つのボタン：クリアポスト / タイトルに戻る -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full z-10 mt-1">
+        <a id="clearPostBtn"
+           href="https://twitter.com/intent/tweet?text=%E3%81%B3%E3%81%A3%E3%81%8F%E3%82%8A%E3%83%95%E3%83%A9%E3%83%83%E3%82%B7%E3%83%A5%E3%81%A0%E3%81%A3%E3%81%9F%EF%BC%81"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="btn-bounce w-full sm:w-1/2 bg-black hover:bg-slate-900 text-white font-black text-sm sm:text-base py-3 px-3 rounded-2xl shadow-xl border-b-4 border-slate-950 border-t border-slate-700 flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-brands fa-x-twitter text-base"></i>
+          <span>クリアポスト</span>
+        </a>
+
+        <button type="button" id="confirmAdvanceStageBtn" class="btn-bounce w-full sm:w-1/2 bg-slate-800 hover:bg-slate-700 text-white font-black text-sm sm:text-base py-3 px-3 rounded-2xl shadow-xl border-b-4 border-slate-950 border-t border-slate-600 flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-house text-sm"></i>
+          <span>タイトルに戻る</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       4. ガイド／ルール説明モーダル
+       ========================================== -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#090518]/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border-2 border-[#F39800] rounded-3xl p-5 sm:p-7 max-w-md w-full text-slate-100 shadow-2xl animate-pop flex flex-col items-center gap-4">
+      <div id="guideModalIcon" class="w-12 h-12 rounded-2xl bg-[#FFF7EB] border-2 border-[#F39800] flex items-center justify-center shadow-sm overflow-hidden"></div>
+      <h2 id="guideModalTitle" class="text-xl sm:text-2xl font-black text-amber-300 text-center">もねこ配置</h2>
+      <ul id="guideModalList" class="w-full text-xs sm:text-sm font-bold text-slate-200 leading-relaxed space-y-2 list-disc list-inside bg-slate-950/75 p-4 rounded-2xl border border-slate-800"></ul>
+      <div class="flex items-center justify-between gap-2 w-full">
+        <button type="button" id="prevGuideBtn" class="btn-secondary px-4 py-2 rounded-xl text-xs sm:text-sm font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          ← 前へ
+        </button>
+        <button type="button" id="nextGuideBtn" class="btn-secondary px-4 py-2 rounded-xl text-xs sm:text-sm font-black cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          次へ →
+        </button>
+      </div>
+      <button type="button" id="closeGuideModalBtn" class="btn-bounce mt-1 w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base py-2.5 rounded-2xl shadow-lg border-b-4 border-amber-700 cursor-pointer">
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ステージ定義
+    // ==========================================
+    const STAGES = {
+      1: {
+        size: 6,
+        starsPerLine: 1,
+        regions: [
+          [0, 0, 0, 4, 4, 4],
+          [0, 1, 0, 4, 4, 4],
+          [0, 0, 0, 3, 4, 5],
+          [0, 2, 2, 3, 5, 5],
+          [0, 2, 3, 3, 3, 5],
+          [2, 2, 3, 3, 5, 5]
+        ]
+      },
+      2: {
+        size: 9,
+        starsPerLine: 1,
+        regions: [
+          [0, 0, 0, 0, 0, 0, 0, 0, 0],
+          [1, 1, 1, 0, 0, 0, 0, 0, 0],
+          [2, 1, 0, 0, 3, 0, 0, 0, 4],
+          [2, 1, 0, 3, 3, 3, 5, 5, 5],
+          [1, 1, 1, 6, 6, 3, 8, 8, 5],
+          [8, 1, 6, 6, 7, 8, 8, 8, 5],
+          [8, 1, 6, 7, 7, 7, 8, 8, 5],
+          [8, 1, 1, 8, 7, 8, 8, 8, 5],
+          [8, 8, 8, 8, 8, 8, 8, 5, 5]
+        ]
+      },
+      3: {
+        size: 9,
+        starsPerLine: 2,
+        regions: [
+          [0, 0, 1, 1, 1, 1, 2, 2, 2],
+          [0, 0, 0, 1, 1, 1, 2, 2, 2],
+          [0, 0, 3, 3, 3, 3, 8, 8, 8],
+          [0, 3, 3, 3, 3, 3, 6, 8, 8],
+          [0, 3, 3, 3, 6, 6, 6, 8, 8],
+          [0, 4, 3, 6, 6, 6, 6, 8, 8],
+          [4, 4, 5, 5, 6, 6, 6, 6, 7],
+          [4, 4, 5, 5, 5, 5, 6, 7, 7],
+          [4, 4, 4, 4, 4, 6, 6, 7, 7]
+        ]
+      },
+      4: {
+        size: 7,
+        starsPerLine: 0,
+        regions: [
+          [0, 0, 0, 0, 0, 0, 0],
+          [1, 1, 1, 1, 1, 1, 1],
+          [2, 2, 2, 2, 2, 2, 2],
+          [3, 3, 3, 3, 3, 3, 3],
+          [4, 4, 4, 4, 4, 4, 4],
+          [5, 5, 5, 5, 5, 5, 5],
+          [6, 6, 6, 6, 6, 6, 6]
+        ]
+      }
+    };
+
+    const REGION_COLORS = [
+      '#FFF9EB',
+      '#EEF6FF',
+      '#F3FAEE',
+      '#FDF0F6',
+      '#F4F0FF',
+      '#FFF3E6',
+      '#E6F7F5',
+      '#FEF2F2',
+      '#F0FDF4'
+    ];
+
+    const ASSETS = {
+      star: './image/star.png',
+      cross: './image/cross.png',
+      dotEdge: './image/dot_edge.png',
+      dotVertex: './image/dot_vertex.png',
+      switchBtn: './image/switch.png',
+      clearSquare: './image/clear_square.png',
+      clearSound: './sound/clear_1s.mp3',
+      stage4ClearSquare: './image/stage4_clear_square.png',
+      stage4ClearSound: './sound/stage4_clear_1s.mp3'
+    };
+
+    function getClearSquareAsset(stageNum) {
+      if (stageNum === 4) {
+        return ASSETS.stage4ClearSquare;
+      }
+      return ASSETS.clearSquare;
+    }
+
+    function getClearSoundAsset(stageNum) {
+      if (stageNum === 4) {
+        return ASSETS.stage4ClearSound;
+      }
+      return ASSETS.clearSound;
+    }
+
+    const UNLOCK_FEATURES = [
+      { id: 'star', image: ASSETS.star, fallbackText: '★', label: 'もねこ配置', requiredStage: 1 },
+      { id: 'cross', image: ASSETS.cross, fallbackText: '×', label: 'バツ配置', requiredStage: 2 },
+      { id: 'dot', image: ASSETS.dotEdge, fallbackText: '●', label: 'メンダコ補助モード', requiredStage: 3 },
+      { id: 'bgm', image: ASSETS.switchBtn, fallbackText: 'SW', label: '青文字反転・BGM切替スイッチ', requiredStage: 4 }
+    ];
+
+    const GUIDE_MODALS = {
+      1: {
+        icon: ASSETS.star,
+        fallbackText: '★',
+        title: 'もねこ配置',
+        lines: [
+          'もねこがいるマスをすべて特定しましょう。',
+          '太線で囲われた領域/縦列/横列にはそれぞれ、盤面の左上に書かれた人数のもねこがいます。',
+          'もねこがいるマスの周囲８マスにもねこはいません。',
+          'タップ/クリックでもねこを配置することができます。',
+          'もねこを正しく配置できたら「判定」ボタンを押しましょう'
+        ]
+      },
+      2: {
+        icon: ASSETS.cross,
+        fallbackText: '×',
+        title: 'バツ解禁',
+        lines: [
+          'バツを配置できるようになりました。',
+          'もねこが置かれたマスをタップ/クリックするとバツになります。',
+          'バツをタップ/クリックすると消すことができます。'
+        ]
+      },
+      3: {
+        icon: ASSETS.dotEdge,
+        fallbackText: '●',
+        title: 'メンダコ解禁',
+        lines: [
+          'メンダコ(もねこの好きな生き物)を配置できるようになりました。',
+          '上部のメンダコアイコンを押すとモードを切り替えることができ、辺と頂点にメンダコを配置/削除するモードになります。',
+          '上部のメンダコアイコンをもう一度押すともとに戻ります。',
+          '隣接するマスのうちいずれかにもねこがいる場合の目印にしましょう。'
+        ]
+      },
+      4: {
+        icon: ASSETS.switchBtn,
+        fallbackText: 'SW',
+        title: 'スイッチ解禁',
+        lines: [
+          '青字の意味を反転し、BGMを再生できます。'
+        ]
+      }
+    };
+
+    const DEFAULT_PROMPT_MESSAGE = 'もねこのいるマスを解答してください';
+    const STAGE4_ON_PROMPT_MESSAGE = 'Q.このあと起こることを何という？';
+
+    const STAGE4_KATAKANA_GRID = [
+      ['へ', 'せ', 'そ', 'ふ', 'ま', 'く', 'え'],
+      ['ひ', 'ほ', 'れ', 'ら', 'て', 'の', 'あ'],
+      ['ね', 'む', 'ん', 'ー', 'も', 'と', 'ゐ'],
+      ['つ', 'さ', 'き', 'は', 'に', 'け', 'い'],
+      ['み', 'や', 'う', 'ゑ', 'ろ', 'ぬ', 'ゆ'],
+      ['な', 'か', 'ち', 'る', 'す', 'お', 'た'],
+      ['し', 'わ', 'め', 'こ', 'り', 'を', 'よ']
+    ];
+
+    const SMALL_KANA_MAP = {
+      'あ': 'ぁ',
+      'い': 'ぃ',
+      'う': 'ぅ',
+      'え': 'ぇ',
+      'お': 'ぉ',
+      'つ': 'っ',
+      'や': 'ゃ',
+      'ゆ': 'ゅ',
+      'よ': 'ょ',
+      'わ': 'ゎ'
+    };
+
+    let currentStage = 1;
+    let maxUnlockedStage = 1;
+    let isClearedStage = false;
+    let isBgmOn = false;
+    let isDotMode = false;
+    let isCrossSlideActive = false;
+    let suppressNextCellClick = false;
+    let cellStates = [];
+    let smallKanaStates = [];
+    let dotStates = new Set();
+    const shownGuides = new Set([1]);
+    let viewingGuideStage = 1;
+    let audioCtx = null;
+    let hasStartedBgmOnce = false;
+    let bgmTimerId = null;
+    let bgmStepIndex = 0;
+
+    const BGM_TEMPO_BPM = 264;
+    const BGM_STEP_SEC = 60 / BGM_TEMPO_BPM / 2;
+    const BGM_LOOP_STEPS = 64;
+
+    const BGM_MELODY_EVENTS = [
+      { step: 0, midi: 60, steps: 2 },
+      { step: 2, midi: 59, steps: 2 },
+      { step: 4, midi: 58, steps: 1 },
+      { step: 5, midi: 59, steps: 1 },
+      { step: 6, midi: 60, steps: 1 },
+      { step: 7, midi: 57, steps: 1 },
+      { step: 8, midi: 56, steps: 2 },
+      { step: 10, midi: 55, steps: 2 },
+      { step: 12, midi: 54, steps: 2 },
+      { step: 14, midi: 55, steps: 2 },
+
+      { step: 16, midi: 57, steps: 2 },
+      { step: 18, midi: 56, steps: 2 },
+      { step: 20, midi: 55, steps: 1 },
+      { step: 21, midi: 56, steps: 1 },
+      { step: 22, midi: 55, steps: 1 },
+      { step: 23, midi: 54, steps: 1 },
+      { step: 24, midi: 53, steps: 2 },
+      { step: 26, midi: 52, steps: 2 },
+      { step: 28, midi: 51, steps: 2 },
+      { step: 30, midi: 52, steps: 2 },
+
+      { step: 32, midi: 55, steps: 1 },
+      { step: 34, midi: 53, steps: 1 },
+      { step: 35, midi: 53, steps: 1 },
+      { step: 36, midi: 47, steps: 2 },
+      { step: 38, midi: 50, steps: 2 },
+
+      { step: 40, midi: 55, steps: 1 },
+      { step: 42, midi: 53, steps: 1 },
+      { step: 43, midi: 53, steps: 1 },
+      { step: 44, midi: 47, steps: 2 },
+      { step: 46, midi: 50, steps: 2 },
+
+      { step: 48, midi: 50, steps: 1 },
+      { step: 49, midi: 48, steps: 1 },
+      { step: 50, midi: 49, steps: 1 },
+      { step: 51, midi: 50, steps: 1 },
+      { step: 52, midi: 51, steps: 1 },
+      { step: 53, midi: 52, steps: 1 },
+      { step: 54, midi: 53, steps: 1 },
+      { step: 55, midi: 54, steps: 1 },
+      { step: 56, midi: 55, steps: 1 },
+      { step: 57, midi: 56, steps: 1 },
+      { step: 58, midi: 57, steps: 1 },
+      { step: 59, midi: 59, steps: 1 },
+      { step: 60, midi: 57, steps: 2 },
+      { step: 62, midi: 55, steps: 2 }
+    ];
+
+    const BGM_BASS_STEPS = {
+      0: 46,
+      6: 46,
+      12: 41,
+      18: 46,
+      24: 48,
+      30: 46,
+      36: 43,
+      44: 43,
+      48: 46,
+      54: 48,
+      60: 43
+    };
+
+    const BGM_CHORD_STEPS = new Set([2, 4, 8, 10, 14, 16, 20, 22, 26, 28, 32, 34, 38, 40, 42, 46, 50, 52, 56, 58, 62]);
+
+    function ensureAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function initBoardArraysForCurrentState() {
+      const stage = getActiveStageConfig();
+      const n = stage.size;
+      cellStates = Array.from({ length: n }, () => Array(n).fill('empty'));
+      smallKanaStates = Array.from({ length: n }, () => Array(n).fill(false));
+      dotStates.clear();
+    }
+
+    const titleScreenEl = document.getElementById('titleScreen');
+    const gameScreenEl = document.getElementById('gameScreen');
+    const startGameBtnEl = document.getElementById('startGameBtn');
+    const backToTitleBtnEl = document.getElementById('backToTitleBtn');
+    const currentStageNumTextEl = document.getElementById('currentStageNumText');
+    const bgmStateWordEl = document.getElementById('bgmStateWord');
+    const titleActionWordEl = document.getElementById('titleActionWord');
+    const knowledgeReqWordEl = document.getElementById('knowledgeReqWord');
+    const openRuleModalBtnEl = document.getElementById('openRuleModalBtn');
+    const unlockBarEl = document.getElementById('unlockBar');
+    const boardHeaderBarEl = document.getElementById('boardHeaderBar');
+    const starCountNumTextEl = document.getElementById('starCountNumText');
+    const boardStageEl = document.getElementById('boardStage');
+    const cellGridEl = document.getElementById('cellGrid');
+    const markerOverlayEl = document.getElementById('markerOverlay');
+    let clearSquareOverlayEl = null;
+    let clearAudioEl = null;
+    const feedbackBoxEl = document.getElementById('feedbackBox');
+    const resetBoardBtnEl = document.getElementById('resetBoardBtn');
+    const checkBtnEl = document.getElementById('checkBtn');
+    const debugClearBtnEl = document.getElementById('debugClearBtn');
+    const nextStageBtnEl = document.getElementById('nextStageBtn');
+    const guideModalEl = document.getElementById('guideModal');
+    const guideModalIconEl = document.getElementById('guideModalIcon');
+    const guideModalTitleEl = document.getElementById('guideModalTitle');
+    const guideModalListEl = document.getElementById('guideModalList');
+    const prevGuideBtnEl = document.getElementById('prevGuideBtn');
+    const nextGuideBtnEl = document.getElementById('nextGuideBtn');
+    const closeGuideModalBtnEl = document.getElementById('closeGuideModalBtn');
+    const clearModalEl = document.getElementById('clearModal');
+    const clearModalTitleEl = document.getElementById('clearModalTitle');
+    const clearModalMessageEl = document.getElementById('clearModalMessage');
+    const clearModalImageEl = document.getElementById('clearModalImage');
+    const confirmAdvanceStageBtnEl = document.getElementById('confirmAdvanceStageBtn');
+    let clearSquareImgEl = null;
+
+    function isStage4SpecialActive() {
+      return currentStage === 4 && isBgmOn;
+    }
+
+    function playPlacementSe(kind) {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        if (kind === 'star') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        } else if (kind === 'cross') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(392, now);
+          osc.frequency.exponentialRampToValueAtTime(261.63, now + 0.07);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        } else if (kind === 'dot') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(659.25, now);
+          osc.frequency.exponentialRampToValueAtTime(987.77, now + 0.07);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        } else if (kind === 'clear') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(349.23, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        } else if (kind === 'toggle') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.045);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        } else if (kind === 'correct') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const t = now + idx * 0.07;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.08, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t);
+            o.stop(t + 0.18);
+          });
+          return;
+        } else if (kind === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(164.81, now + 0.18);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        }
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } catch (_) {
+        // SE再生エラーは無視
+      }
+    }
+
+    function createCellSymbolEl(kind) {
+      const img = document.createElement('img');
+      if (kind === 'star') {
+        img.src = ASSETS.star;
+        img.alt = 'もねこ';
+      } else {
+        img.src = ASSETS.cross;
+        img.alt = 'バツ';
+      }
+      img.className = 'w-3/4 h-3/4 object-contain pointer-events-none select-none';
+      img.onerror = function () {
+        this.onerror = null;
+        const span = document.createElement('span');
+        span.className = kind === 'star'
+          ? 'text-xl sm:text-2xl font-black text-amber-500 leading-none pointer-events-none select-none'
+          : 'text-xl sm:text-2xl font-black text-slate-600 leading-none pointer-events-none select-none';
+        span.textContent = kind === 'star' ? '★' : '×';
+        img.replaceWith(span);
+      };
+      return img;
+    }
+
+    function renderMarkers(n, cellSize) {
+      if (!markerOverlayEl) return;
+      markerOverlayEl.innerHTML = '';
+      if (currentStage < 3) return;
+
+      const dotSizePx = Math.max(12, Math.round(cellSize * 0.42));
+
+      const addMarkerButton = (key, leftPx, topPx, isVertex) => {
+        const active = dotStates.has(key);
+        if (!active && !isDotMode) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'absolute flex items-center justify-center rounded-full transition-transform select-none focus:outline-none';
+        btn.style.left = `${leftPx}px`;
+        btn.style.top = `${topPx}px`;
+        btn.style.transform = 'translate(-50%, -50%)';
+
+        if (isDotMode) {
+          btn.style.pointerEvents = 'auto';
+          btn.style.cursor = 'pointer';
+          btn.style.width = `${Math.max(18, dotSizePx)}px`;
+          btn.style.height = `${Math.max(18, dotSizePx)}px`;
+        } else {
+          btn.style.pointerEvents = 'none';
+          btn.style.width = `${dotSizePx}px`;
+          btn.style.height = `${dotSizePx}px`;
+        }
+
+        if (active) {
+          const img = document.createElement('img');
+          img.src = isVertex ? ASSETS.dotVertex : ASSETS.dotEdge;
+          img.alt = 'メンダコ';
+          img.style.width = `${dotSizePx}px`;
+          img.style.height = `${dotSizePx}px`;
+          img.className = 'object-contain pointer-events-none select-none drop-shadow-sm';
+          img.onerror = function () {
+            this.onerror = null;
+            const span = document.createElement('span');
+            span.className = isVertex
+              ? 'inline-block w-3 h-3 rounded-full bg-rose-500 border border-white shadow'
+              : 'inline-block w-3 h-3 rounded-full bg-amber-500 border border-white shadow';
+            img.replaceWith(span);
+          };
+          btn.appendChild(img);
+        } else {
+          const placeholder = document.createElement('span');
+          placeholder.className = 'w-4 h-4 rounded-full bg-amber-400/45 border border-amber-600/70 hover:bg-amber-400/80 transition-colors pointer-events-none';
+          btn.appendChild(placeholder);
+        }
+
+        if (isDotMode) {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            hideFeedback();
+            if (dotStates.has(key)) {
+              dotStates.delete(key);
+              playPlacementSe('clear');
+            } else {
+              dotStates.add(key);
+              playPlacementSe('dot');
+            }
+            renderBoard();
+          });
+        }
+
+        markerOverlayEl.appendChild(btn);
+      };
+
+      // 辺（縦の境界線の中点）
+      for (let r = 0; r < n; r++) {
+        for (let c = 1; c < n; c++) {
+          addMarkerButton(`e-${r}-${c}`, c * cellSize, (r + 0.5) * cellSize, false);
+        }
+      }
+
+      // 横の境界線の中点
+      for (let r = 1; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          addMarkerButton(`h-${r}-${c}`, (c + 0.5) * cellSize, r * cellSize, false);
+        }
+      }
+
+      // 頂点（交点）
+      for (let r = 1; r < n; r++) {
+        for (let c = 1; c < n; c++) {
+          addMarkerButton(`v-${r}-${c}`, c * cellSize, r * cellSize, true);
+        }
+      }
+    }
+
+    const DAKUTEN_MAP = {
+      'か': 'が', 'き': 'ぎ', 'く': 'ぐ', 'け': 'げ', 'こ': 'ご',
+      'さ': 'ざ', 'し': 'じ', 'す': 'ず', 'せ': 'ぜ', 'そ': 'ぞ',
+      'た': 'だ', 'ち': 'ぢ', 'つ': 'づ', 'て': 'で', 'と': 'ど',
+      'は': 'ば', 'ひ': 'び', 'ふ': 'ぶ', 'へ': 'べ', 'ほ': 'ぼ',
+      'カ': 'ガ', 'キ': 'ギ', 'ク': 'グ', 'ケ': 'ゲ', 'コ': 'ゴ',
+      'サ': 'ザ', 'シ': 'ジ', 'ス': 'ズ', 'セ': 'ゼ', 'ソ': 'ゾ',
+      'タ': 'ダ', 'チ': 'ヂ', 'ツ': 'ヅ', 'テ': 'デ', 'ト': 'ド',
+      'ハ': 'バ', 'ヒ': 'ビ', 'フ': 'ブ', 'ヘ': 'ベ', 'ホ': 'ボ',
+      'ゃ': 'ゃ', 'ゅ': 'ゅ', 'ょ': 'ょ', 'っ': 'っ'
+    };
+
+    const HANDAKUTEN_MAP = {
+      'は': 'ぱ', 'ひ': 'ぴ', 'ふ': 'ぷ', 'へ': 'ぺ', 'ほ': 'ぽ',
+      'ハ': 'パ', 'ヒ': 'ピ', 'フ': 'プ', 'ヘ': 'ペ', 'ホ': 'ポ'
+    };
+
+    function applyKanaDiacritics(char, hasTopRightVertexDot, hasRightEdgeDot) {
+      let result = char;
+      if (hasTopRightVertexDot && DAKUTEN_MAP[result]) {
+        result = DAKUTEN_MAP[result];
+      }
+      if (hasRightEdgeDot && HANDAKUTEN_MAP[result]) {
+        result = HANDAKUTEN_MAP[result];
+      }
+      return result;
+    }
+
+    function getActiveStageConfig() {
+      const base = STAGES[currentStage] || STAGES[1];
+      return base;
+    }
+
+    function ensureClearSquareOverlay() {
+      if (clearSquareOverlayEl) return clearSquareOverlayEl;
+      clearSquareOverlayEl = document.createElement('div');
+      clearSquareOverlayEl.id = 'clearSquareOverlay';
+      clearSquareOverlayEl.className = 'hidden absolute inset-0 z-20 flex items-center justify-center bg-white/90 animate-pop pointer-events-none select-none';
+
+      const img = document.createElement('img');
+      img.id = 'clearSquareImg';
+      img.src = getClearSquareAsset(currentStage);
+      img.alt = 'クリア';
+      img.className = 'w-full h-full object-cover';
+      img.onerror = function () {
+        this.onerror = null;
+        this.src = 'https://placehold.co/400x400/FFF7EB/D98200?text=CLEAR!';
+      };
+
+      clearSquareImgEl = img;
+      clearSquareOverlayEl.appendChild(img);
+      boardStageEl.appendChild(clearSquareOverlayEl);
+      return clearSquareOverlayEl;
+    }
+
+    function showClearSquareOverlay() {
+      const overlay = ensureClearSquareOverlay();
+      if (clearSquareImgEl) {
+        clearSquareImgEl.src = getClearSquareAsset(currentStage);
+      }
+      overlay.classList.remove('hidden');
+    }
+
+    function hideClearSquareOverlay() {
+      if (clearSquareOverlayEl) {
+        clearSquareOverlayEl.classList.add('hidden');
+      }
+    }
+
+    function playClearExternalSound() {
+      try {
+        const soundSrc = getClearSoundAsset(currentStage);
+        if (!clearAudioEl) {
+          clearAudioEl = new Audio(soundSrc);
+          clearAudioEl.preload = 'auto';
+        } else if (clearAudioEl.src !== new URL(soundSrc, window.location.href).href) {
+          clearAudioEl.src = soundSrc;
+          clearAudioEl.load();
+        }
+        clearAudioEl.currentTime = 0;
+        const playPromise = clearAudioEl.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            playPlacementSe('correct');
+          });
+        }
+      } catch (_) {
+        playPlacementSe('correct');
+      }
+    }
+
+    function openClearModal() {
+      if (currentStage !== 4) {
+        return;
+      }
+      clearModalTitleEl.textContent = 'ゲームクリア';
+      clearModalMessageEl.textContent = 'びっくりフラッシュだった';
+      if (clearModalImageEl) {
+        clearModalImageEl.src = ASSETS.stage4ClearSquare;
+      }
+      confirmAdvanceStageBtnEl.innerHTML = '<i class="fa-solid fa-house text-sm"></i><span>タイトルに戻る</span>';
+      clearModalEl.classList.remove('hidden');
+    }
+
+    function resetProgressToTitle() {
+      closeClearModal();
+      closeGuideModal();
+      hideClearSquareOverlay();
+      currentStage = 1;
+      maxUnlockedStage = 1;
+      isClearedStage = false;
+      isBgmOn = false;
+      isDotMode = false;
+      shownGuides.clear();
+      shownGuides.add(1);
+      viewingGuideStage = 1;
+      initBoardArraysForCurrentState();
+      if (nextStageBtnEl) nextStageBtnEl.classList.add('hidden');
+      renderBgmAndTitleState();
+      renderUnlockBar();
+      hideFeedback();
+      renderBoard();
+      const activeGameScreen = gameScreenEl || document.getElementById('gameScreen');
+      const activeTitleScreen = titleScreenEl || document.getElementById('titleScreen');
+      if (activeGameScreen && activeGameScreen.classList) {
+        activeGameScreen.classList.add('hidden');
+      }
+      if (activeTitleScreen && activeTitleScreen.classList) {
+        activeTitleScreen.classList.remove('hidden');
+      }
+    }
+
+    function closeClearModal() {
+      if (clearModalEl && clearModalEl.classList) {
+        clearModalEl.classList.add('hidden');
+      }
+    }
+
+    function playBgmTone(ctx, freq, startTime, duration, type = 'triangle', peakGain = 0.04) {
+      if (!freq || !ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.03, duration));
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      } catch (_) {
+        // 音声ノード生成エラーは無視
+      }
+    }
+
+    function scheduleBgmStep() {
+      if (!isBgmOn && !hasStartedBgmOnce) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const stepIdx = bgmStepIndex % BGM_LOOP_STEPS;
+
+      BGM_MELODY_EVENTS.forEach(ev => {
+        if (ev.step === stepIdx) {
+          const dur = BGM_STEP_SEC * ev.steps * 0.82;
+          playBgmTone(ctx, midiToFreq(ev.midi), now, dur, 'square', 0.015);
+          playBgmTone(ctx, midiToFreq(ev.midi), now, dur, 'triangle', 0.028);
+        }
+      });
+
+      const bassMidi = BGM_BASS_STEPS[stepIdx];
+      if (typeof bassMidi === 'number') {
+        playBgmTone(ctx, midiToFreq(bassMidi), now, BGM_STEP_SEC * 4.5, 'triangle', 0.048);
+      }
+
+      if (BGM_CHORD_STEPS.has(stepIdx)) {
+        [58, 62, 65].forEach(m => {
+          playBgmTone(ctx, midiToFreq(m), now, BGM_STEP_SEC * 1.1, 'triangle', 0.011);
+        });
+      }
+
+      bgmStepIndex = (bgmStepIndex + 1) % BGM_LOOP_STEPS;
+    }
+
+    function startBgmLoop() {
+      hasStartedBgmOnce = true;
+      stopBgmLoop();
+      if (!isBgmOn && !hasStartedBgmOnce) return;
+      scheduleBgmStep();
+      bgmTimerId = window.setInterval(scheduleBgmStep, BGM_STEP_SEC * 1000);
+    }
+
+    function stopBgmLoop() {
+      if (bgmTimerId !== null) {
+        clearInterval(bgmTimerId);
+        bgmTimerId = null;
+      }
+    }
+
+    function showFeedback(message, isSuccess) {
+      feedbackBoxEl.textContent = message;
+      if (isSuccess) {
+        feedbackBoxEl.className = 'w-full max-w-md mb-4 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black text-center bg-emerald-500/20 text-emerald-300 border-2 border-emerald-400 shadow-lg';
+      } else {
+        feedbackBoxEl.className = 'w-full max-w-md mb-4 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black text-center bg-rose-500/20 text-rose-300 border-2 border-rose-500/70 shadow-md';
+      }
+    }
+
+    function hideFeedback() {
+      const promptText = isStage4SpecialActive() ? STAGE4_ON_PROMPT_MESSAGE : DEFAULT_PROMPT_MESSAGE;
+      feedbackBoxEl.textContent = promptText;
+      feedbackBoxEl.className = 'w-full max-w-md mb-4 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black text-center bg-slate-950/85 text-slate-200 border border-slate-700/80 shadow-inner';
+    }
+
+    function getAvailableGuideStages() {
+      const stages = [];
+      for (let s = 1; s <= maxUnlockedStage; s++) {
+        if (GUIDE_MODALS[s]) {
+          stages.push(s);
+        }
+      }
+      return stages.length > 0 ? stages : [1];
+    }
+
+    function createGuideIconImage(src, alt, fallbackText) {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = alt;
+      img.className = 'w-8 h-8 object-contain pointer-events-none select-none';
+      img.onerror = function () {
+        this.onerror = null;
+        const span = document.createElement('span');
+        span.className = 'text-sm font-black text-slate-900 leading-none select-none';
+        span.textContent = fallbackText || '';
+        img.replaceWith(span);
+      };
+      return img;
+    }
+
+    function renderGuideModalContent() {
+      const data = GUIDE_MODALS[viewingGuideStage] || GUIDE_MODALS[1];
+      if (guideModalIconEl) {
+        guideModalIconEl.innerHTML = '';
+        guideModalIconEl.appendChild(createGuideIconImage(data.icon, data.title, data.fallbackText));
+      }
+      if (guideModalTitleEl) guideModalTitleEl.textContent = data.title;
+      if (guideModalListEl) {
+        guideModalListEl.innerHTML = data.lines
+          .map(line => `<li>${line}</li>`)
+          .join('');
+      }
+
+      const available = getAvailableGuideStages();
+      const idx = available.indexOf(viewingGuideStage);
+      if (prevGuideBtnEl) prevGuideBtnEl.disabled = idx <= 0;
+      if (nextGuideBtnEl) nextGuideBtnEl.disabled = idx < 0 || idx >= available.length - 1;
+    }
+
+    function openGuideModal(stageNum, onlyIfUnseen = false) {
+      if (!guideModalEl) return;
+      const targetStage = GUIDE_MODALS[stageNum] ? stageNum : 1;
+      if (onlyIfUnseen && shownGuides.has(targetStage)) {
+        return;
+      }
+      shownGuides.add(targetStage);
+      viewingGuideStage = targetStage;
+      renderGuideModalContent();
+      guideModalEl.classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      if (!guideModalEl) return;
+      guideModalEl.classList.add('hidden');
+    }
+
+    function renderUnlockBar() {
+      unlockBarEl.innerHTML = UNLOCK_FEATURES.map(feat => {
+        const unlocked = currentStage >= feat.requiredStage;
+        const isDotActive = feat.id === 'dot' && isDotMode;
+        const isBgmActive = feat.id === 'bgm' && isBgmOn;
+        const isInteractive = unlocked && (feat.id === 'dot' || feat.id === 'bgm');
+
+        let stateClass = 'bg-slate-900/75 border-slate-700/80 text-slate-500 opacity-70 cursor-default';
+        if (unlocked) {
+          if (isDotActive || isBgmActive) {
+            stateClass = 'bg-amber-500/20 border-amber-400 text-amber-200 ring-2 ring-amber-400/40 shadow-md cursor-pointer';
+          } else if (isInteractive) {
+            stateClass = 'bg-slate-950 border-[#F39800]/80 text-amber-200 hover:bg-slate-800 shadow-sm cursor-pointer';
+          } else {
+            stateClass = 'bg-slate-950/90 border-[#F39800]/70 text-amber-200 shadow-sm cursor-default';
+          }
+        }
+
+        const iconDisplay = unlocked
+          ? `<img src="${feat.image}" alt="${feat.label}" onerror="this.onerror=null; this.outerHTML='<span class=\\'text-sm font-black\\'>${feat.fallbackText}</span>';" class="w-7 h-7 sm:w-8 sm:h-8 object-contain pointer-events-none select-none">`
+          : '<i class="fa-solid fa-lock text-slate-400 text-base sm:text-lg"></i>';
+
+        return `
+          <button
+            type="button"
+            data-feature-id="${feat.id}"
+            ${!isInteractive ? 'disabled' : ''}
+            class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 flex items-center justify-center transition-all select-none ${stateClass}"
+            title="${unlocked ? feat.label : '未解放'}"
+            aria-label="${unlocked ? feat.label : '未解放'}"
+          >
+            ${iconDisplay}
+          </button>
+        `;
+      }).join('');
+
+      const dotBtn = unlockBarEl.querySelector('[data-feature-id="dot"]');
+      if (dotBtn) {
+        dotBtn.addEventListener('click', () => {
+          if (currentStage < 3) return;
+          isDotMode = !isDotMode;
+          playPlacementSe('toggle');
+          renderUnlockBar();
+          renderBoard();
+        });
+      }
+
+      const bgmBtn = unlockBarEl.querySelector('[data-feature-id="bgm"]');
+      if (bgmBtn) {
+        bgmBtn.addEventListener('click', () => {
+          if (currentStage < 4) return;
+          isBgmOn = !isBgmOn;
+          isDotMode = false;
+          initBoardArraysForCurrentState();
+          nextStageBtnEl.classList.add('hidden');
+          playPlacementSe('toggle');
+          if (isBgmOn) {
+            startBgmLoop();
+          } else {
+            stopBgmLoop();
+          }
+          renderBgmAndTitleState();
+          renderUnlockBar();
+          hideFeedback();
+          renderBoard();
+        });
+      }
+    }
+
+    function renderBgmAndTitleState() {
+      if (isBgmOn) {
+        bgmStateWordEl.textContent = 'ON';
+        bgmStateWordEl.className = 'text-rose-400 font-black';
+        titleActionWordEl.textContent = 'さがさないで';
+        titleActionWordEl.className = 'text-rose-400 transition-colors duration-200';
+        if (knowledgeReqWordEl) {
+          knowledgeReqWordEl.textContent = '必要';
+          knowledgeReqWordEl.className = 'text-rose-400 transition-colors duration-200';
+        }
+      } else {
+        bgmStateWordEl.textContent = 'OFF';
+        bgmStateWordEl.className = 'text-sky-400 font-black';
+        titleActionWordEl.textContent = 'さがして';
+        titleActionWordEl.className = 'text-sky-400 transition-colors duration-200';
+        if (knowledgeReqWordEl) {
+          knowledgeReqWordEl.textContent = '不要';
+          knowledgeReqWordEl.className = 'text-sky-400 transition-colors duration-200';
+        }
+      }
+    }
+
+    function renderBoard() {
+      const stage = getActiveStageConfig();
+      const n = stage.size;
+      const isSpecial4 = isStage4SpecialActive();
+      const baseBoardPx = window.innerWidth < 420 ? 52 * 5 : 62 * 5;
+      const cellSize = baseBoardPx / n;
+      const boardPx = baseBoardPx;
+
+      currentStageNumTextEl.textContent = String(currentStage);
+      starCountNumTextEl.textContent = String(stage.starsPerLine);
+      boardHeaderBarEl.style.width = `${boardPx}px`;
+
+      boardStageEl.style.width = `${boardPx}px`;
+      boardStageEl.style.height = `${boardPx}px`;
+      boardStageEl.style.border = '3px solid #1f2937';
+
+      cellGridEl.style.gridTemplateColumns = `repeat(${n}, ${cellSize}px)`;
+      cellGridEl.style.gridTemplateRows = `repeat(${n}, ${cellSize}px)`;
+      cellGridEl.innerHTML = '';
+
+      const canEditCells = !isDotMode;
+      const canPlaceCross = currentStage >= 2;
+
+      const toggleSmallKanaAtCell = (r, c) => {
+        if (!isSpecial4) return false;
+        const katakanaChar = STAGE4_KATAKANA_GRID[r]?.[c] || '';
+        const smallChar = SMALL_KANA_MAP[katakanaChar];
+        if (!smallChar) return false;
+        if (!smallKanaStates[r] || smallKanaStates[r][c] === undefined) return false;
+        smallKanaStates[r][c] = !smallKanaStates[r][c];
+        return true;
+      };
+
+      const copyCrossToCell = (r, c) => {
+        if (!canEditCells || !canPlaceCross) return;
+        if (cellStates[r][c] !== 'cross') {
+          cellStates[r][c] = 'cross';
+          playPlacementSe('cross');
+          renderBoard();
+        }
+      };
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.dataset.row = String(r);
+          cell.dataset.col = String(c);
+          cell.className = 'puzzle-cell relative flex items-center justify-center p-0 select-none overflow-hidden';
+          cell.style.width = `${cellSize}px`;
+          cell.style.height = `${cellSize}px`;
+          if (canEditCells) {
+            cell.style.touchAction = 'none';
+          }
+
+          const reg = stage.regions[r][c];
+          cell.style.backgroundColor = REGION_COLORS[reg % REGION_COLORS.length];
+
+          const topReg = r > 0 ? stage.regions[r - 1][c] : -1;
+          const bottomReg = r < n - 1 ? stage.regions[r + 1][c] : -1;
+          const leftReg = c > 0 ? stage.regions[r][c - 1] : -1;
+          const rightReg = c < n - 1 ? stage.regions[r][c + 1] : -1;
+
+          cell.style.borderTop = topReg !== reg ? '2.5px solid #1f2937' : '1px solid #cbd5e1';
+          cell.style.borderBottom = bottomReg !== reg ? '2.5px solid #1f2937' : '1px solid #cbd5e1';
+          cell.style.borderLeft = leftReg !== reg ? '2.5px solid #1f2937' : '1px solid #cbd5e1';
+          cell.style.borderRight = rightReg !== reg ? '2.5px solid #1f2937' : '1px solid #cbd5e1';
+
+          if (isSpecial4) {
+            const baseChar = STAGE4_KATAKANA_GRID[r]?.[c] || '';
+            const isSmall = Boolean(smallKanaStates[r]?.[c]);
+            const effectiveChar = isSmall && SMALL_KANA_MAP[baseChar]
+              ? SMALL_KANA_MAP[baseChar]
+              : baseChar;
+            const hasTopRightDot = dotStates.has(`v-${r}-${c + 1}`);
+            const hasRightDot = dotStates.has(`e-${r}-${c + 1}`);
+            const displayChar = applyKanaDiacritics(effectiveChar, hasTopRightDot, hasRightDot);
+
+            const kanaSpan = document.createElement('span');
+            kanaSpan.className = 'text-base sm:text-lg font-black text-slate-800 pointer-events-none select-none z-0';
+            kanaSpan.textContent = displayChar;
+            cell.appendChild(kanaSpan);
+          }
+
+          const state = cellStates[r][c];
+          if (state === 'star') {
+            const starEl = createCellSymbolEl('star');
+            if (isSpecial4) {
+              starEl.className = 'w-3/4 h-3/4 object-contain pointer-events-none select-none absolute inset-0 m-auto opacity-90';
+            }
+            cell.appendChild(starEl);
+          } else if (state === 'cross') {
+            const crossEl = createCellSymbolEl('cross');
+            if (isSpecial4) {
+              crossEl.className = 'w-3/4 h-3/4 object-contain pointer-events-none select-none absolute inset-0 m-auto opacity-90';
+            }
+            cell.appendChild(crossEl);
+          }
+
+          if (!canEditCells) {
+            cell.classList.add('cursor-default');
+          } else {
+            cell.classList.add('cursor-pointer');
+
+            cell.addEventListener('pointerdown', (e) => {
+              if (e.button !== undefined && e.button !== 0) return;
+              if (canPlaceCross && cellStates[r][c] === 'cross') {
+                isCrossSlideActive = true;
+                suppressNextCellClick = false;
+              } else {
+                isCrossSlideActive = false;
+                suppressNextCellClick = false;
+              }
+            });
+
+            cell.addEventListener('pointerenter', () => {
+              if (!isCrossSlideActive) return;
+              suppressNextCellClick = true;
+              copyCrossToCell(r, c);
+            });
+
+            cell.addEventListener('click', () => {
+              if (suppressNextCellClick) {
+                suppressNextCellClick = false;
+                return;
+              }
+              hideFeedback();
+              const cur = cellStates[r][c];
+              if (cur === 'star') {
+                if (canPlaceCross) {
+                  cellStates[r][c] = 'cross';
+                  playPlacementSe('cross');
+                } else {
+                  cellStates[r][c] = 'empty';
+                  playPlacementSe('clear');
+                }
+              } else if (cur === 'cross') {
+                // バツを経由したときにSTAGE4の小書き文字ルール変換を切り替える
+                if (isSpecial4) {
+                  toggleSmallKanaAtCell(r, c);
+                }
+                cellStates[r][c] = 'empty';
+                playPlacementSe('clear');
+              } else {
+                cellStates[r][c] = 'star';
+                playPlacementSe('star');
+              }
+              renderBoard();
+            });
+          }
+
+          cellGridEl.appendChild(cell);
+        }
+      }
+
+      renderMarkers(n, cellSize);
+      ensureClearSquareOverlay();
+    }
+
+    function markStageCleared() {
+      isClearedStage = true;
+      showClearSquareOverlay();
+      playClearExternalSound();
+      if (currentStage === 4) {
+        isBgmOn = false;
+        stopBgmLoop();
+        renderBgmAndTitleState();
+        renderUnlockBar();
+        nextStageBtnEl.classList.remove('hidden');
+        showFeedback('STAGE 4 クリア！「次へ進む」からクリア画面へ進めます。', true);
+      } else {
+        maxUnlockedStage = Math.max(maxUnlockedStage, currentStage + 1);
+        nextStageBtnEl.classList.remove('hidden');
+        showFeedback(`STAGE ${currentStage} クリア！「次へ進む」で次のステージへ進めます。`, true);
+      }
+    }
+
+    function reportWrongAnswer(message) {
+      playPlacementSe('wrong');
+      showFeedback(message, false);
+    }
+
+    function checkStage4SpecialSolution() {
+      const stage = getActiveStageConfig();
+      const n = stage.size;
+
+      const starPositions = [];
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (cellStates[r][c] === 'star') {
+            starPositions.push([r, c]);
+          }
+        }
+      }
+
+      if (starPositions.length === 0) {
+        reportWrongAnswer('盤面にもねこがいないため判定できません');
+        return;
+      }
+
+      for (let i = 0; i < starPositions.length; i++) {
+        const [r1, c1] = starPositions[i];
+        for (let j = i + 1; j < starPositions.length; j++) {
+          const [r2, c2] = starPositions[j];
+          if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
+            reportWrongAnswer('もねこ同士が周囲8マス以内で隣接しています。');
+            return;
+          }
+        }
+      }
+
+      const leftToRightStars = [];
+      for (let c = 0; c < n; c++) {
+        for (let r = 0; r < n; r++) {
+          if (cellStates[r][c] === 'star') {
+            const baseChar = STAGE4_KATAKANA_GRID[r][c];
+            const isSmall = Boolean(smallKanaStates[r]?.[c]);
+            const effectiveChar = isSmall && SMALL_KANA_MAP[baseChar]
+              ? SMALL_KANA_MAP[baseChar]
+              : baseChar;
+
+            const hasTopRightDot = dotStates.has(`v-${r}-${c + 1}`);
+            const hasRightDot = dotStates.has(`e-${r}-${c + 1}`);
+
+            leftToRightStars.push(applyKanaDiacritics(effectiveChar, hasTopRightDot, hasRightDot));
+          }
+        }
+      }
+
+      const wordX = leftToRightStars.join('');
+      if (wordX === 'じゃんぷすけあ') {
+        markStageCleared();
+      } else {
+        reportWrongAnswer(`残念「${wordX}」ではありません`);
+      }
+    }
+
+    function checkSolution() {
+      if (isStage4SpecialActive()) {
+        checkStage4SpecialSolution();
+        return;
+      }
+
+      if (currentStage === 4 && !isBgmOn) {
+        reportWrongAnswer('盤面にもねこがいないため判定できません');
+        return;
+      }
+
+      const stage = getActiveStageConfig();
+      const n = stage.size;
+      const target = stage.starsPerLine;
+
+      const rowCounts = Array(n).fill(0);
+      const colCounts = Array(n).fill(0);
+      const regionCounts = {};
+      const starPositions = [];
+
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (cellStates[r][c] === 'star') {
+            rowCounts[r]++;
+            colCounts[c]++;
+            const reg = stage.regions[r][c];
+            regionCounts[reg] = (regionCounts[reg] || 0) + 1;
+            starPositions.push([r, c]);
+          }
+        }
+      }
+
+      for (let r = 0; r < n; r++) {
+        if (rowCounts[r] !== target) {
+          reportWrongAnswer(`横列のもねこの数が一致していません（各行${target}個必要です）。`);
+          return;
+        }
+      }
+
+      for (let c = 0; c < n; c++) {
+        if (colCounts[c] !== target) {
+          reportWrongAnswer(`縦列のもねこの数が一致していません（各列${target}個必要です）。`);
+          return;
+        }
+      }
+
+      const allRegions = new Set(stage.regions.flat());
+      for (const reg of allRegions) {
+        if ((regionCounts[reg] || 0) !== target) {
+          reportWrongAnswer(`太線で囲われた領域のもねこの数が一致していません（各領域${target}個必要です）。`);
+          return;
+        }
+      }
+
+      for (let i = 0; i < starPositions.length; i++) {
+        const [r1, c1] = starPositions[i];
+        for (let j = i + 1; j < starPositions.length; j++) {
+          const [r2, c2] = starPositions[j];
+          if (Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1) {
+            reportWrongAnswer('もねこ同士が周囲8マス以内で隣接しています。');
+            return;
+          }
+        }
+      }
+
+      markStageCleared();
+    }
+
+    function loadStage(stageNum, showUnseenGuide = false) {
+      currentStage = STAGES[stageNum] ? stageNum : 1;
+      maxUnlockedStage = Math.max(maxUnlockedStage, currentStage);
+      isClearedStage = false;
+      hideClearSquareOverlay();
+      if (currentStage !== 4) {
+        isBgmOn = false;
+      }
+      isDotMode = false;
+      initBoardArraysForCurrentState();
+      if (nextStageBtnEl) nextStageBtnEl.classList.add('hidden');
+      renderBgmAndTitleState();
+      renderUnlockBar();
+      hideFeedback();
+      renderBoard();
+
+      if (showUnseenGuide) {
+        openGuideModal(currentStage, true);
+      }
+    }
+
+    function bindEvent(el, eventName, handler) {
+      if (el && typeof el.addEventListener === 'function') {
+        el.addEventListener(eventName, handler);
+      }
+    }
+
+    bindEvent(startGameBtnEl, 'click', () => {
+      if (titleScreenEl) titleScreenEl.classList.add('hidden');
+      if (gameScreenEl) gameScreenEl.classList.remove('hidden');
+      if (isBgmOn && !bgmTimerId) {
+        startBgmLoop();
+      }
+      loadStage(currentStage, true);
+    });
+
+    bindEvent(backToTitleBtnEl, 'click', () => {
+      closeClearModal();
+      closeGuideModal();
+      if (gameScreenEl) gameScreenEl.classList.add('hidden');
+      if (titleScreenEl) titleScreenEl.classList.remove('hidden');
+    });
+
+    bindEvent(openRuleModalBtnEl, 'click', () => {
+      openGuideModal(currentStage, false);
+    });
+
+    bindEvent(prevGuideBtnEl, 'click', () => {
+      const available = getAvailableGuideStages();
+      const idx = available.indexOf(viewingGuideStage);
+      if (idx > 0) {
+        viewingGuideStage = available[idx - 1];
+        renderGuideModalContent();
+      }
+    });
+
+    bindEvent(nextGuideBtnEl, 'click', () => {
+      const available = getAvailableGuideStages();
+      const idx = available.indexOf(viewingGuideStage);
+      if (idx >= 0 && idx < available.length - 1) {
+        viewingGuideStage = available[idx + 1];
+        renderGuideModalContent();
+      }
+    });
+
+    bindEvent(closeGuideModalBtnEl, 'click', closeGuideModal);
+
+    bindEvent(resetBoardBtnEl, 'click', () => {
+      loadStage(currentStage, false);
+    });
+
+    bindEvent(checkBtnEl, 'click', checkSolution);
+
+    bindEvent(debugClearBtnEl, 'click', () => {
+      markStageCleared();
+    });
+
+    bindEvent(nextStageBtnEl, 'click', () => {
+      if (currentStage === 4) {
+        openClearModal();
+      } else if (isClearedStage || currentStage < 4) {
+        loadStage(currentStage + 1, true);
+      }
+    });
+
+    bindEvent(confirmAdvanceStageBtnEl, 'click', () => {
+      resetProgressToTitle();
+    });
+
+    window.addEventListener('resize', () => {
+      if (gameScreenEl && !gameScreenEl.classList.contains('hidden')) {
+        renderBoard();
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isCrossSlideActive || isDotMode || currentStage < 2) return;
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const cellEl = target?.closest?.('.puzzle-cell');
+      if (!cellEl) return;
+      const r = Number(cellEl.dataset.row);
+      const c = Number(cellEl.dataset.col);
+      if (Number.isInteger(r) && Number.isInteger(c) && cellStates[r]?.[c] !== undefined) {
+        if (cellStates[r][c] !== 'cross') {
+          suppressNextCellClick = true;
+          cellStates[r][c] = 'cross';
+          playPlacementSe('cross');
+          renderBoard();
+        }
+      }
+    });
+
+    const endCrossSlide = () => {
+      isCrossSlideActive = false;
+    };
+    window.addEventListener('pointerup', endCrossSlide);
+    window.addEventListener('pointercancel', endCrossSlide);
+
+    renderUnlockBar();
+    renderBgmAndTitleState();
+  </script>
+</body>
+</html>
