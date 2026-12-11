@@ -15,7 +15,7 @@
       --accent-dark: #D98200;
       --accent-light: #FFF7EB;
     }
-    
+
     body {
       font-family: 'M PLUS Rounded 1c', sans-serif;
       touch-action: manipulation;
@@ -115,7 +115,6 @@
   <div id="titleScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#090518]/75 backdrop-blur-md p-3 sm:p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="titleModalHeading">
     <div class="bg-slate-900/95 border-2 border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.18)] rounded-3xl p-5 sm:p-8 max-w-lg w-full flex flex-col items-center gap-4 sm:gap-5 animate-pop max-h-[92vh] overflow-y-auto">
 
-  
       <!-- ① タイトル -->
       <h1 id="titleModalHeading" class="text-3xl sm:text-4xl font-black text-amber-100 tracking-wide border-b-2 border-amber-200/20 pb-2 sm:pb-3 w-full">
         <span>もねこを</span><span id="titleActionWord" class="text-sky-400 transition-colors duration-200">さがして</span>
@@ -132,10 +131,10 @@
       <!-- ③ 注意事項セクション -->
       <div class="space-y-1.5 bg-slate-950/50 p-3.5 sm:p-4 rounded-2xl border border-slate-800/80 w-full text-left">
         <ul class="text-slate-300 text-xs sm:text-sm space-y-1 font-bold list-disc list-inside">
-          <li>音が出ます</li>
+          <li>音が出ます。音量にご注意ください。</li>
           <li>SNSなど未プレイの方が不意に見てしまう場所にヒントや答えを書くネタバレ行為は禁止です。</li>
           <li>ソースコードを見る必要はありません。</li>
-          <li>実況・配信等可能です。</li>
+          <li>実況・配信等でのプレイは可能です。</li>
           <li>特定の知識は<span id="knowledgeReqWord" class="text-sky-400 transition-colors duration-200">不要</span>です。</li>
           <li>パズルの答えは一意に定まります。</li>
           <li>パロディ要素を含みます。</li>
@@ -210,11 +209,14 @@
     <!-- メインゲーム盤面エリア -->
     <main class="p-4 sm:p-6 flex flex-col items-center justify-center bg-slate-900/60">
 
-      <!-- 盤面コンテナ（盤面の左上・1マス上に星アイコンと数字を表示） -->
+      <!-- 盤面コンテナ（左上に残り数、右上に大きめのもねこ数） -->
       <div class="board-wrapper mb-4 flex flex-col items-center">
-        <div id="boardHeaderBar" class="flex items-center justify-start mb-1.5">
-          <div id="starCountBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/90 border-2 border-[#F39800]/80 text-amber-300 font-black text-sm sm:text-base shadow-sm">
-            <img src="./image/star.png" alt="もねこ" onerror="this.onerror=null; this.outerHTML='<span class=\'text-base leading-none\'>★</span>';" class="w-5 h-5 object-contain">
+        <div id="boardHeaderBar" class="flex items-center justify-between mb-2">
+          <div id="remainingCountBadge" class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-950/90 border-2 border-emerald-500/70 text-emerald-300 font-black text-sm sm:text-base shadow-sm">
+            残り:<span id="remainingCountNumText">1</span>
+          </div>
+          <div id="starCountBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-950/90 border-2 border-[#F39800] text-amber-300 font-black text-lg sm:text-xl shadow-md">
+            <img src="./image/star.png" alt="もねこ" onerror="this.onerror=null; this.outerHTML='<span class=\'text-xl leading-none\'>★</span>';" class="w-6 h-6 sm:w-7 sm:h-7 object-contain">
             <span id="starCountNumText">1</span>
           </div>
         </div>
@@ -392,7 +394,7 @@
       clearSquare: './image/clear_square.png',
       clearSound: './sound/clear_1s.mp3',
       stage4ClearSquare: './image/stage4_clear_square.png',
-      stage4ClearSound: './sound/stage4_clear_4s.mp3'
+      stage4ClearSound: './sound/stage4_clear_1s.mp3'
     };
 
     function getClearSquareAsset(stageNum) {
@@ -422,8 +424,8 @@
         fallbackText: '★',
         title: 'もねこ配置',
         lines: [
-          'もねこがいるマスをすべて特定しましょう。',
-          '太線で囲われた領域/縦列/横列にはそれぞれ、盤面の左上に書かれた人数のもねこがいます。',
+          'もねこがいるマスをすべて特定しもねこを配置しましょう。',
+          '太線で囲われた領域/縦列/横列にはそれぞれ、盤面の右上に書かれた人数のもねこがいます。',
           'もねこがいるマスの周囲８マスにもねこはいません。',
           'タップ/クリックでもねこを配置することができます。',
           'もねこを正しく配置できたら「判定」ボタンを押しましょう'
@@ -434,8 +436,9 @@
         fallbackText: '×',
         title: 'バツ解禁',
         lines: [
-          'バツを配置できるようになりました。',
+          'バツを配置できるようになりました。もねこがいないと確定したマスに配置して目印にしましょう。',
           'もねこが置かれたマスをタップ/クリックするとバツになります。',
+          'バツの上からスライドすることで連続してバツを入力することもできます。',
           'バツをタップ/クリックすると消すことができます。'
         ]
       },
@@ -447,7 +450,8 @@
           'メンダコ(もねこの好きな生き物)を配置できるようになりました。',
           '上部のメンダコアイコンを押すとモードを切り替えることができ、辺と頂点にメンダコを配置/削除するモードになります。',
           '上部のメンダコアイコンをもう一度押すともとに戻ります。',
-          '隣接するマスのうちいずれかにもねこがいる場合の目印にしましょう。'
+          '隣接するマスのうちいずれかにもねこがいる場合の目印にしましょう。',
+          'めんだこは置く場所によって二種類の柄があります。'
         ]
       },
       4: {
@@ -455,7 +459,7 @@
         fallbackText: 'SW',
         title: 'スイッチ解禁',
         lines: [
-          '青字の意味を反転し、BGMを再生できます。'
+          '上部の「SW」ボタンを押すことで、青字の意味を反転できます。これによりBGMを再生できます。'
         ]
       }
     };
@@ -486,6 +490,8 @@
       'わ': 'ゎ'
     };
 
+    const STORAGE_KEY = 'moneko_sagashite_progress_v1';
+
     let currentStage = 1;
     let maxUnlockedStage = 1;
     let isClearedStage = false;
@@ -496,12 +502,67 @@
     let cellStates = [];
     let smallKanaStates = [];
     let dotStates = new Set();
-    const shownGuides = new Set([1]);
+    const shownGuides = new Set();
     let viewingGuideStage = 1;
     let audioCtx = null;
     let hasStartedBgmOnce = false;
     let bgmTimerId = null;
     let bgmStepIndex = 0;
+
+    function saveProgressState() {
+      try {
+        const payload = {
+          currentStage,
+          maxUnlockedStage,
+          isClearedStage,
+          shownGuides: Array.from(shownGuides)
+        };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {
+        // localStorage使用不可時は無視
+      }
+    }
+
+    function clearSavedProgressState() {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {
+        // localStorage使用不可時は無視
+      }
+    }
+
+    function restoreSavedProgressState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return;
+
+        const savedStage = Number(parsed.currentStage);
+        if (STAGES[savedStage]) {
+          currentStage = savedStage;
+        }
+        const savedMax = Number(parsed.maxUnlockedStage);
+        if (Number.isInteger(savedMax) && savedMax >= 1 && savedMax <= 4) {
+          maxUnlockedStage = Math.max(currentStage, savedMax);
+        } else {
+          maxUnlockedStage = currentStage;
+        }
+        isClearedStage = Boolean(parsed.isClearedStage);
+
+        shownGuides.clear();
+        if (Array.isArray(parsed.shownGuides)) {
+          parsed.shownGuides.forEach(s => {
+            const num = Number(s);
+            if (GUIDE_MODALS[num]) {
+              shownGuides.add(num);
+            }
+          });
+        }
+      } catch (_) {
+        // 破損データ等は無視して初期状態から開始
+      }
+    }
 
     const BGM_TEMPO_BPM = 264;
     const BGM_STEP_SEC = 60 / BGM_TEMPO_BPM / 2;
@@ -614,6 +675,7 @@
     const openRuleModalBtnEl = document.getElementById('openRuleModalBtn');
     const unlockBarEl = document.getElementById('unlockBar');
     const boardHeaderBarEl = document.getElementById('boardHeaderBar');
+    const remainingCountNumTextEl = document.getElementById('remainingCountNumText');
     const starCountNumTextEl = document.getElementById('starCountNumText');
     const boardStageEl = document.getElementById('boardStage');
     const cellGridEl = document.getElementById('cellGrid');
@@ -623,7 +685,6 @@
     const feedbackBoxEl = document.getElementById('feedbackBox');
     const resetBoardBtnEl = document.getElementById('resetBoardBtn');
     const checkBtnEl = document.getElementById('checkBtn');
-    const debugClearBtnEl = document.getElementById('debugClearBtn');
     const nextStageBtnEl = document.getElementById('nextStageBtn');
     const guideModalEl = document.getElementById('guideModal');
     const guideModalIconEl = document.getElementById('guideModalIcon');
@@ -643,6 +704,34 @@
       return currentStage === 4 && isBgmOn;
     }
 
+    function getTargetStarTotal() {
+      const stage = getActiveStageConfig();
+      if (currentStage === 4) {
+        return isBgmOn ? 7 : 0;
+      }
+      return stage.size * stage.starsPerLine;
+    }
+
+    function countPlacedStars() {
+      let count = 0;
+      for (let r = 0; r < cellStates.length; r++) {
+        for (let c = 0; c < (cellStates[r]?.length || 0); c++) {
+          if (cellStates[r][c] === 'star') {
+            count++;
+          }
+        }
+      }
+      return count;
+    }
+
+    function updateRemainingCountDisplay() {
+      if (!remainingCountNumTextEl) return;
+      const targetTotal = getTargetStarTotal();
+      const placed = countPlacedStars();
+      const remaining = Math.max(0, targetTotal - placed);
+      remainingCountNumTextEl.textContent = String(remaining);
+    }
+
     function playPlacementSe(kind) {
       const ctx = ensureAudioContext();
       if (!ctx) return;
@@ -654,32 +743,32 @@
           osc.type = 'sine';
           osc.frequency.setValueAtTime(587.33, now);
           osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
         } else if (kind === 'cross') {
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(392, now);
           osc.frequency.exponentialRampToValueAtTime(261.63, now + 0.07);
-          gain.gain.setValueAtTime(0.07, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
         } else if (kind === 'dot') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(659.25, now);
           osc.frequency.exponentialRampToValueAtTime(987.77, now + 0.07);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
         } else if (kind === 'clear') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(349.23, now);
           osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
-          gain.gain.setValueAtTime(0.05, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
         } else if (kind === 'toggle') {
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(523.25, now);
           osc.frequency.setValueAtTime(659.25, now + 0.045);
-          gain.gain.setValueAtTime(0.06, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
         } else if (kind === 'correct') {
           const notes = [523.25, 659.25, 783.99, 1046.5];
           notes.forEach((freq, idx) => {
@@ -688,25 +777,25 @@
             const g = ctx.createGain();
             o.type = 'triangle';
             o.frequency.setValueAtTime(freq, t);
-            g.gain.setValueAtTime(0.08, t);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            g.gain.setValueAtTime(0.18, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
             o.connect(g);
             g.connect(ctx.destination);
             o.start(t);
-            o.stop(t + 0.18);
+            o.stop(t + 0.19);
           });
           return;
         } else if (kind === 'wrong') {
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(220, now);
           osc.frequency.linearRampToValueAtTime(164.81, now + 0.18);
-          gain.gain.setValueAtTime(0.05, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
         } else {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(440, now);
-          gain.gain.setValueAtTime(0.05, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
         }
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -744,7 +833,7 @@
       markerOverlayEl.innerHTML = '';
       if (currentStage < 3) return;
 
-      const dotSizePx = Math.max(12, Math.round(cellSize * 0.42));
+      const dotSizePx = Math.max(24, Math.round(cellSize * 0.84));
 
       const addMarkerButton = (key, leftPx, topPx, isVertex) => {
         const active = dotStates.has(key);
@@ -760,8 +849,8 @@
         if (isDotMode) {
           btn.style.pointerEvents = 'auto';
           btn.style.cursor = 'pointer';
-          btn.style.width = `${Math.max(18, dotSizePx)}px`;
-          btn.style.height = `${Math.max(18, dotSizePx)}px`;
+          btn.style.width = `${Math.max(28, dotSizePx)}px`;
+          btn.style.height = `${Math.max(28, dotSizePx)}px`;
         } else {
           btn.style.pointerEvents = 'none';
           btn.style.width = `${dotSizePx}px`;
@@ -779,8 +868,8 @@
             this.onerror = null;
             const span = document.createElement('span');
             span.className = isVertex
-              ? 'inline-block w-3 h-3 rounded-full bg-rose-500 border border-white shadow'
-              : 'inline-block w-3 h-3 rounded-full bg-amber-500 border border-white shadow';
+              ? 'inline-block w-6 h-6 rounded-full bg-rose-500 border border-white shadow'
+              : 'inline-block w-6 h-6 rounded-full bg-amber-500 border border-white shadow';
             img.replaceWith(span);
           };
           btn.appendChild(img);
@@ -909,6 +998,7 @@
           clearAudioEl.src = soundSrc;
           clearAudioEl.load();
         }
+        clearAudioEl.volume = 1.0;
         clearAudioEl.currentTime = 0;
         const playPromise = clearAudioEl.play();
         if (playPromise && typeof playPromise.catch === 'function') {
@@ -938,13 +1028,13 @@
       closeClearModal();
       closeGuideModal();
       hideClearSquareOverlay();
+      clearSavedProgressState();
       currentStage = 1;
       maxUnlockedStage = 1;
       isClearedStage = false;
       isBgmOn = false;
       isDotMode = false;
       shownGuides.clear();
-      shownGuides.add(1);
       viewingGuideStage = 1;
       initBoardArraysForCurrentState();
       if (nextStageBtnEl) nextStageBtnEl.classList.add('hidden');
@@ -968,7 +1058,7 @@
       }
     }
 
-    function playBgmTone(ctx, freq, startTime, duration, type = 'triangle', peakGain = 0.04) {
+    function playBgmTone(ctx, freq, startTime, duration, type = 'triangle', peakGain = 0.09) {
       if (!freq || !ctx) return;
       try {
         const osc = ctx.createOscillator();
@@ -1001,19 +1091,19 @@
       BGM_MELODY_EVENTS.forEach(ev => {
         if (ev.step === stepIdx) {
           const dur = BGM_STEP_SEC * ev.steps * 0.82;
-          playBgmTone(ctx, midiToFreq(ev.midi), now, dur, 'square', 0.015);
-          playBgmTone(ctx, midiToFreq(ev.midi), now, dur, 'triangle', 0.028);
+          playBgmTone(ctx, midiToFreq(ev.midi), now, dur, 'square', 0.038);
+          playBgmTone(ctx, midiToFreq(ev.midi), now, dur, 'triangle', 0.072);
         }
       });
 
       const bassMidi = BGM_BASS_STEPS[stepIdx];
       if (typeof bassMidi === 'number') {
-        playBgmTone(ctx, midiToFreq(bassMidi), now, BGM_STEP_SEC * 4.5, 'triangle', 0.048);
+        playBgmTone(ctx, midiToFreq(bassMidi), now, BGM_STEP_SEC * 4.5, 'triangle', 0.115);
       }
 
       if (BGM_CHORD_STEPS.has(stepIdx)) {
         [58, 62, 65].forEach(m => {
-          playBgmTone(ctx, midiToFreq(m), now, BGM_STEP_SEC * 1.1, 'triangle', 0.011);
+          playBgmTone(ctx, midiToFreq(m), now, BGM_STEP_SEC * 1.1, 'triangle', 0.028);
         });
       }
 
@@ -1101,6 +1191,7 @@
         return;
       }
       shownGuides.add(targetStage);
+      saveProgressState();
       viewingGuideStage = targetStage;
       renderGuideModalContent();
       guideModalEl.classList.remove('hidden');
@@ -1212,6 +1303,7 @@
 
       currentStageNumTextEl.textContent = String(currentStage);
       starCountNumTextEl.textContent = String(stage.starsPerLine);
+      updateRemainingCountDisplay();
       boardHeaderBarEl.style.width = `${boardPx}px`;
 
       boardStageEl.style.width = `${boardPx}px`;
@@ -1361,11 +1453,13 @@
       ensureClearSquareOverlay();
     }
 
-    function markStageCleared() {
+    function applyClearedPresentationForStage(stageNum, playSound) {
       isClearedStage = true;
       showClearSquareOverlay();
-      playClearExternalSound();
-      if (currentStage === 4) {
+      if (playSound) {
+        playClearExternalSound();
+      }
+      if (stageNum === 4) {
         isBgmOn = false;
         stopBgmLoop();
         renderBgmAndTitleState();
@@ -1373,10 +1467,15 @@
         nextStageBtnEl.classList.remove('hidden');
         showFeedback('STAGE 4 クリア！「次へ進む」からクリア画面へ進めます。', true);
       } else {
-        maxUnlockedStage = Math.max(maxUnlockedStage, currentStage + 1);
+        maxUnlockedStage = Math.max(maxUnlockedStage, stageNum + 1);
         nextStageBtnEl.classList.remove('hidden');
-        showFeedback(`STAGE ${currentStage} クリア！「次へ進む」で次のステージへ進めます。`, true);
+        showFeedback(`STAGE ${stageNum} クリア！「次へ進む」で次のステージへ進めます。`, true);
       }
+    }
+
+    function markStageCleared() {
+      applyClearedPresentationForStage(currentStage, true);
+      saveProgressState();
     }
 
     function reportWrongAnswer(message) {
@@ -1399,7 +1498,7 @@
       }
 
       if (starPositions.length === 0) {
-        reportWrongAnswer('盤面にもねこがいないため判定できません');
+        reportWrongAnswer('正解盤面にもねこがいないため判定できません');
         return;
       }
 
@@ -1508,10 +1607,12 @@
       markStageCleared();
     }
 
-    function loadStage(stageNum, showUnseenGuide = false) {
+    function loadStage(stageNum, showUnseenGuide = false, preserveClearedState = false) {
       currentStage = STAGES[stageNum] ? stageNum : 1;
       maxUnlockedStage = Math.max(maxUnlockedStage, currentStage);
-      isClearedStage = false;
+      if (!preserveClearedState) {
+        isClearedStage = false;
+      }
       hideClearSquareOverlay();
       if (currentStage !== 4) {
         isBgmOn = false;
@@ -1523,6 +1624,12 @@
       renderUnlockBar();
       hideFeedback();
       renderBoard();
+
+      if (isClearedStage) {
+        applyClearedPresentationForStage(currentStage, false);
+      }
+
+      saveProgressState();
 
       if (showUnseenGuide) {
         openGuideModal(currentStage, true);
@@ -1541,12 +1648,14 @@
       if (isBgmOn && !bgmTimerId) {
         startBgmLoop();
       }
-      loadStage(currentStage, true);
+      const wasCleared = isClearedStage;
+      loadStage(currentStage, true, wasCleared);
     });
 
     bindEvent(backToTitleBtnEl, 'click', () => {
       closeClearModal();
       closeGuideModal();
+      saveProgressState();
       if (gameScreenEl) gameScreenEl.classList.add('hidden');
       if (titleScreenEl) titleScreenEl.classList.remove('hidden');
     });
@@ -1576,20 +1685,17 @@
     bindEvent(closeGuideModalBtnEl, 'click', closeGuideModal);
 
     bindEvent(resetBoardBtnEl, 'click', () => {
-      loadStage(currentStage, false);
+      const keepCleared = isClearedStage;
+      loadStage(currentStage, false, keepCleared);
     });
 
     bindEvent(checkBtnEl, 'click', checkSolution);
-
-    bindEvent(debugClearBtnEl, 'click', () => {
-      markStageCleared();
-    });
 
     bindEvent(nextStageBtnEl, 'click', () => {
       if (currentStage === 4) {
         openClearModal();
       } else if (isClearedStage || currentStage < 4) {
-        loadStage(currentStage + 1, true);
+        loadStage(currentStage + 1, true, false);
       }
     });
 
@@ -1626,6 +1732,7 @@
     window.addEventListener('pointerup', endCrossSlide);
     window.addEventListener('pointercancel', endCrossSlide);
 
+    restoreSavedProgressState();
     renderUnlockBar();
     renderBgmAndTitleState();
   </script>
